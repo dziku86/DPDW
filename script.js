@@ -6476,6 +6476,39 @@ if(matchMedia('(pointer:fine)').matches){
   w.insertBefore(k,w.querySelector('button'));w.querySelector('button').addEventListener('click',caly)}
  el2('#warn .klawisze{display:flex;flex-direction:column;gap:2px;align-items:center;border:2px solid #6b4a30;padding:6px 16px;font-size:clamp(11px,2.3vh,14px);color:#f1e3c8}#warn .klawisze b{color:#ffd23f}')}
 })();
+// ===== OPT: cull poza ekranem dla wrogów ze state.enemies + pomiar klatek =====
+// Uwaga: NIE przycinamy tablic cząsteczek — state.blood/dead/fx/spr mają wpływ
+// na logikę gry (np. leczenie z długości state.blood), więc zmiana byłaby zmianą rozgrywki.
+(function(){
+  const P = window.DPDW_PERF || (window.DPDW_PERF = {});
+  let liveFoes = null; // Set obiektów z state.enemies, odświeżany raz na klatkę
+  const de0 = drawEnemy;
+  drawEnemy = function(e,t){
+    if(liveFoes && e && liveFoes.has(e) && !e.boss && state.player){
+      const p = state.player, m = Math.max(240, (e.sz||130)*1.5, (e.r||40)*3);
+      if(Math.abs(e.x-p.x) > canvas.width/2 + m || Math.abs(e.y-p.y) > canvas.height/2 + m){
+        P.culledEnemies = (P.culledEnemies||0) + 1;
+        return;
+      }
+    }
+    return de0(e,t);
+  };
+  const d0 = draw;
+  draw = function(t){const a = performance.now(); d0(t); P.drawMs = performance.now() - a};
+  const l0 = loop;
+  let lastTs = 0;
+  loop = function(ts){
+    liveFoes = new Set(state.enemies || []);
+    const a = performance.now();
+    l0(ts);
+    const ms = performance.now() - a;
+    P.frameMs = P.frameMs ? P.frameMs*.9 + ms*.1 : ms;
+    if(lastTs){const fps = 1000 / Math.max(1, ts - lastTs); P.fps = P.fps ? P.fps*.9 + fps*.1 : fps}
+    lastTs = ts;
+    P.enemies = state.enemies ? state.enemies.length : 0;
+    P.particles = (state.blood?state.blood.length:0) + (state.apx?state.apx.length:0) + (state.fx?state.fx.length:0);
+  };
+})();
 splash();requestAnimationFrame(loop);
 {const w=document.getElementById('warn');if(w)w.classList.add('gotowe')} // ostrzeżenie pokazujemy raz, już w docelowym wyglądzie
 })();
