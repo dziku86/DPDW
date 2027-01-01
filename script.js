@@ -4862,7 +4862,6 @@ document.head.appendChild(s)})();
  s.connect(lp);lp.connect(ac.destination);c.disconnect(ac.destination);c.connect(s)}return c}})();
 // ===== MUZYKA 0.16: nagrany spaghetti western (tools/muzyka_render.py + muzyka_nuty.py); zastępuje syntezę z src/62 =====
 const WM=(()=>{
-const SRC=window.DPDW_AUDIO_SRC;
 const META=Object.fromEntries([{"id": "r01", "n": "Galop przez kanion", "bpm": 124, "bar": 4, "sec": 54.1935}, {"id": "r02", "n": "Pojedynek w samo południe", "bpm": 76, "bar": 4, "sec": 88.4211}, {"id": "r03", "n": "Jeźdźcy o zmierzchu", "bpm": 132, "bar": 4, "sec": 50.9091}, {"id": "r04", "n": "Banjo z piekła rodem", "bpm": 148, "bar": 4, "sec": 45.4054}, {"id": "r05", "n": "Saloon po zamknięciu", "bpm": 112, "bar": 4, "sec": 60.0}, {"id": "r06", "n": "Nocny ekspres", "bpm": 138, "bar": 4, "sec": 48.6957}, {"id": "r07", "n": "Złoto i ołów", "bpm": 116, "bar": 4, "sec": 57.931}, {"id": "r08", "n": "Fiesta umarłych", "bpm": 126, "bar": 3, "sec": 40.0}, {"id": "r09", "n": "Sępy nad pustynią", "bpm": 92, "bar": 4, "sec": 73.0435}, {"id": "r10", "n": "Kawaleria", "bpm": 134, "bar": 4, "sec": 50.1493}, {"id": "r11", "n": "Kaznodzieja z Winchesterem", "bpm": 88, "bar": 4, "sec": 76.3636}, {"id": "r12", "n": "Czerwony kurz", "bpm": 104, "bar": 4, "sec": 64.6154}, {"id": "r13", "n": "Wisielczy taniec", "bpm": 118, "bar": 3, "sec": 42.7119}, {"id": "r14", "n": "Dynamit w kopalni", "bpm": 142, "bar": 4, "sec": 47.3239}, {"id": "r15", "n": "Ostatni z bandy", "bpm": 98, "bar": 4, "sec": 68.5714}, {"id": "r16", "n": "W stronę zachodu", "bpm": 108, "bar": 4, "sec": 62.2222}, {"id": "menu", "n": "Death Paw Death West", "bpm": 84, "bar": 4, "sec": 80.0}, {"id": "boss", "n": "Czerw wychodzi", "bpm": 144, "bar": 4, "sec": 46.6667}, {"id": "win", "n": "Przeżyłeś", "bpm": 100, "bar": 4, "sec": 67.2}].map(m=>[m.id,m]));
 const RAID=Object.keys(META).filter(k=>k[0]==='r');
 let cc=null,vol=null,muf=null,cur=null,deck=[],tr=null,trAt=0,beatAt=0,beatN=0,deadDone=false;
@@ -4870,7 +4869,7 @@ const buf=new Map();
 function rig(c){if(cc===c)return;cc=c;buf.clear();cur=null;vol=c.createGain();vol.gain.value=0;muf=c.createBiquadFilter();muf.type='lowpass';muf.frequency.value=16000;muf.connect(vol);vol.connect(c.destination)}
 // dekodowanie tylko tego, co potrzebne (trzymamy najwyżej 4 utwory w pamięci)
 function load(id){let e=buf.get(id);if(e){buf.delete(id);buf.set(id,e);return e.b}
- e={b:null};buf.set(id,e);const s=atob(SRC[id].slice(SRC[id].indexOf(',')+1)),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
+ const S_=window.DPDW_AUDIO_SRC;if(!S_){DPDW_LAZY_AUDIO('SRC','audio/clips-src.js').catch(()=>{});return null}e={b:null};buf.set(id,e);const s=atob(S_[id].slice(S_[id].indexOf(',')+1)),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
  cc.decodeAudioData(u.buffer,b=>{e.b=b},()=>{buf.delete(id)});
  for(const k of buf.keys()){if(buf.size<=4)break;if(k!==id&&!(cur&&cur.id===k))buf.delete(k)}
  return null}
@@ -5843,10 +5842,9 @@ window.FIZ={potrac,wybuchBeczki,rzecz,przewroc,ptaki};
 // W trakcie rajdu: 30 klatek na sekundę jako JPEG (mało pamięci) i punkty za akcje z window.AKCJA (src/83).
 (()=>{
 const R=Math.random,PRZED=1.7,PO=2.3,FPS=()=>CFG.low?20:30,PROG=35;
-const MUZ=window.DPDW_AUDIO_MUZ,TYT=['Hej, na Dziki Zachód','Zombie w trampkach','Kręgle u szeryfa','Ekspres bez hamulców','Ostatni kapelusz','Kaczki na Missisipi','Szkielet na bani','Napad na bank','Saloon w ogniu','Krew na piachu'];
+const MUZ_N=10,TYT=['Hej, na Dziki Zachód','Zombie w trampkach','Kręgle u szeryfa','Ekspres bez hamulców','Ostatni kapelusz','Kaczki na Missisipi','Szkielet na bani','Napad na bank','Saloon w ogniu','Krew na piachu'];
 // talia utworów: dopóki nie zagrają wszystkie, żaden się nie powtarza (pamięta między uruchomieniami)
-function utworNr(){let T=(save.muzT||[]).filter(i=>i<MUZ.length);if(!T.length){T=MUZ.map((_,i)=>i).sort(()=>R()-.5);if(T[T.length-1]===save.muzOst)T.unshift(T.pop())}const n=T.pop();save.muzT=T;save.muzOst=n;persist();return n}
-const PUB=window.DPDW_AUDIO_PUB;
+function utworNr(){let T=(save.muzT||[]).filter(i=>i<MUZ_N);if(!T.length){T=[...Array(MUZ_N).keys()].sort(()=>R()-.5);if(T[T.length-1]===save.muzOst)T.unshift(T.pop())}const n=T.pop();save.muzT=T;save.muzOst=n;persist();return n}
 // LISTA AKCJI OD NAJWAŻNIEJSZEJ (prośba 29.12): [rodzaj, nazwa w powtórce, punkty za sztukę, najwięcej punktów za ten rodzaj w jednym ujęciu]
 // Kolejność = priorytet nazwy ujęcia. Limit pilnuje, żeby zwykła rzeź nie wygrywała z rzadkimi, śmiesznymi momentami.
 const AKCJE=[
@@ -5927,7 +5925,7 @@ function graj(ujec,opcje={}){if(graTeraz||!ujec.length)return Promise.resolve();
   const top=L[L.length-1];for(const u of L)if(u!==top)u.petla=null;if(top.petla==null)top.petla=top.t;
   const zagraj=(k,buf,vol,petla)=>{sygnaly.push({k,t:czas,vol});if(!buf||!zywe||opcje.cisza)return null;const s=ac.createBufferSource(),gn=ac.createGain();s.buffer=buf;s.loop=!!petla;gn.gain.value=vol;s.connect(gn).connect(OUT());s.start();dzwieki.push(s);return{s,gn}};
   let czas=0,iu=0,seg=null,is=0,tau=0,faza='tytul',ft=0,obraz=new Map(),kam={x:.5,y:.5,z:1},wow=false,ost_=null;
-  const [bM,bB,bW,bO]=opcje.cisza?[]:await Promise.all([bufor('m'+nr,MUZ[nr]),bufor('brawa',PUB.brawa),bufor('wow',PUB.wow),bufor('ooo',PUB.ooo)]);
+  const MUZd=opcje.cisza?null:await DPDW_LAZY_AUDIO('MUZ','audio/clips-muz.js').catch(()=>null),PUBd=opcje.cisza?null:await DPDW_LAZY_AUDIO('PUB','audio/clips-pub.js').catch(()=>null);const [bM,bB,bW,bO]=opcje.cisza||!MUZd||!PUBd?[]:await Promise.all([bufor('m'+nr,MUZd[nr]),bufor('brawa',PUBd.brawa),bufor('wow',PUBd.wow),bufor('ooo',PUBd.ooo)]);
   const zwolnij=()=>{for(const i of obraz.values())i&&i.close&&i.close();obraz=new Map()};
   const wczytaj=async u=>{zwolnij();await Promise.all(u.F.map(async(f,i)=>{if(f.b)try{obraz.set(i,await createImageBitmap(f.b))}catch(e){}}))};
   let gotowe=false;const przygotuj=()=>{gotowe=false;const u=L[iu];faza='tytul';ft=0;seg=scenariusz(u);is=0;tau=seg[0]?seg[0].od:u.t;wow=false;wczytaj(u).then(()=>{gotowe=true})};

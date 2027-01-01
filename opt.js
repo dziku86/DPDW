@@ -138,6 +138,26 @@ window.DPDW_COMPACT = function (arr, pred) {
   return arr;
 };
 
+/* ---- on-demand audio data (audio/clips-*.js) -------------------------
+ * Loads a clip-data script the first time it is needed and resolves with
+ * window['DPDW_AUDIO_'+name]. Repeated calls share one request.
+ */
+window.DPDW_LAZY_AUDIO = function (name, file) {
+  var g = 'DPDW_AUDIO_' + name;
+  if (window[g]) return Promise.resolve(window[g]);
+  var cache = (window.__dpdwLazy = window.__dpdwLazy || {});
+  if (!cache[name]) {
+    cache[name] = new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = file;
+      s.onload = function () { window[g] ? ok(window[g]) : no(new Error('empty ' + name)); };
+      s.onerror = function () { cache[name] = null; no(new Error(file)); };
+      document.head.appendChild(s);
+    });
+  }
+  return cache[name];
+};
+
 (function () {
   'use strict';
   if (typeof CanvasRenderingContext2D === 'undefined') return;
