@@ -123,6 +123,21 @@ window.DPDW_GLOWPIC = (function () {
   };
 })();
 
+/* ---- in-place compaction (replaces per-frame filter() on particle arrays) --
+ * Keeps elements for which pred(v) is true, in their original order, by
+ * rewriting the same array. pred is called once per element, in order, like
+ * Array#filter. Avoids allocating a new array every frame (less GC on Android).
+ */
+window.DPDW_COMPACT = function (arr, pred) {
+  var w = 0;
+  for (var r = 0; r < arr.length; r++) {
+    var v = arr[r];
+    if (pred(v)) arr[w++] = v;
+  }
+  arr.length = w;
+  return arr;
+};
+
 (function () {
   'use strict';
   if (typeof CanvasRenderingContext2D === 'undefined') return;

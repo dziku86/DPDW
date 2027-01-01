@@ -283,7 +283,7 @@ if(0){state.nEvent+=120;const k=Math.random()*3|0;say(['OKRĄŻENIE!','SZARŻA K
 if(T>state.nElite){const big=false;state.nElite+=75;wave(1);const e=state.enemies[state.enemies.length-1];Object.assign(e,{elite:true,r:big?52:30,hp:e.hp*(big?80:5),speed:75});if(big){state.nBoss+=300;e.boss=state.boss=true;say('BOSS: RZEŹNIK Z KANIONU')}}
 state.enemies=state.enemies.filter(e=>e.hp>0);
 baseUpdate(dt);
-for(const d of state.dead){d.t+=dt;d.e.x+=Math.cos(d.a)*d.v*dt;d.e.y+=Math.sin(d.a)*d.v*dt;d.v*=.86}state.dead=state.dead.filter(d=>d.t<1.2).slice(-80);state.blood=state.blood.slice(-900);state.fx=state.fx.filter(f=>(f.t-=dt)>0);state.bannerT-=dt;
+for(const d of state.dead){d.t+=dt;d.e.x+=Math.cos(d.a)*d.v*dt;d.e.y+=Math.sin(d.a)*d.v*dt;d.v*=.86}DPDW_COMPACT(state.dead,d=>d.t<1.2);if(state.dead.length>80)state.dead.splice(0,state.dead.length-80);if(state.blood.length>900)state.blood.splice(0,state.blood.length-900);DPDW_COMPACT(state.fx,f=>(f.t-=dt)>0);state.bannerT-=dt;
 $('dash').textContent=p.dashCd>0?p.dashCd.toFixed(1)+' s':'DASH';$('dash').style.opacity=p.dashCd>0?.4:1;
 if(!state.running||state.paused)return;const i=state.drops.findIndex(d=>Math.hypot(d.x-p.x,d.y-p.y)<p.r+22);if(i>=0){state.drops.splice(i,1);slot()}};
 
@@ -1726,7 +1726,7 @@ function stepN(dt){const p=state.player;for(const s of state.ms){s.life-=dt;
    s.x+=s.vx*dt;s.y+=s.vy*dt;for(const e of state.enemies)if(e.hp>0&&!e.bird&&!s.hit.has(e)&&(e.x-s.x)**2+(e.y-s.y)**2<(e.r+10)**2){s.hit.add(e);damage(e,s.v);if(--s.p<=0){s.life=0;break}}}
   else if(s.k==='l'){const q=1-Math.max(0,s.life)/s.m;s.x=s.sx+(s.tx-s.sx)*q;s.y=s.sy+(s.ty-s.sy)*q-(s.drop?0:Math.sin(q*3.14)*90);if(s.life<=0){area(s.tx,s.ty,s.rad,s.v,s.slow);state.fx.push({x:s.tx,y:s.ty,r:s.rad,t:.2,c:s.w.id==='sniezka'?'#dff4ff99':'#ff7a1c99'});boom(.15,.12,220)}}
   else if(s.k==='m'){if(nearest(s.x,s.y,s.rad*.6)){area(s.x,s.y,s.rad,s.v);state.fx.push({x:s.x,y:s.y,r:s.rad,t:.25,c:'#c4121f99'});boom(.3,.2,140);s.life=0}}}
- state.ms=state.ms.filter(s=>s.life>0)}
+ state.ms=DPDW_COMPACT(state.ms,s=>s.life>0)}
 function drawN(t){const p=state.player;for(const s of state.ms||[]){ctx.fillStyle=ctx.strokeStyle=s.w.col;
   if(s.k==='b'){const an=Math.atan2(s.vy,s.vx),L=s.w.adv.big?30:14;ctx.lineWidth=s.w.adv.big?7:4;ctx.beginPath();ctx.moveTo(s.x-Math.cos(an)*L,s.y-Math.sin(an)*L);ctx.lineTo(s.x,s.y);ctx.stroke()}
   else if(s.k==='r'||s.k==='l'){const im=s.ic||(s.ic=(()=>{const i=new Image();i.src=KIT.ARS[s.w.id].icon;return i})());ctx.save();ctx.translate(s.x,s.y);ctx.rotate(t*12);if(im.width)ctx.drawImage(im,-20,-20,40,40);ctx.restore();if(s.k==='l'){ctx.strokeStyle='#fff6';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(s.tx,s.ty,s.rad,s.rad*.6,0,0,7);ctx.stroke()}}
@@ -1872,7 +1872,7 @@ const udX2=update;update=function(dt){if(!state.running||state.paused||state.sto
  bossPhases(dt);
  if((state.nProp-=dt)<0){state.nProp=8;state.props=state.props.filter(o=>!o.dead&&Math.hypot(o.x-p.x,o.y-p.y)<1700);if(state.props.length<4){const s=spot(260,800);if(s){const r=Math.random();state.props.push({...s,k:r<.45?'beczka':r<.75?'woz':'wychodek',p:0})}}}
  for(const o of state.props){if(o.dead)continue;const near_=a=>a&&a.some(s=>Math.abs(s.x-o.x)<28&&Math.abs(s.y-o.y)<28);if(Math.hypot(o.x-p.x,o.y-p.y)<40)o.p+=dt;else o.p=0;if(o.p>.25||near_(state.shots)||near_(state.ms))breakProp(o)}
- for(const q of state.pop){q.t-=dt;q.y-=30*dt}state.pop=state.pop.filter(q=>q.t>0);
+ for(const q of state.pop){q.t-=dt;q.y-=30*dt}state.pop=DPDW_COMPACT(state.pop,q=>q.t>0);
  const G_=state.ghostE;if(G_&&G_.hp<=0&&!G_.paid){G_.paid=1;save.gold+=300;persist();state.drops.push({x:G_.x,y:G_.y,tier:2});intro('DUCH PRZEGNANY','+$300 i legendarna skrzynia');fanfare()}
  // czarna czaszka: jedna na rajd, trzy odblokowują Grabarza
  if(0&&!state.skull&&state.time>30&&(save.skulls||0)<3){const s=spot(900,1500);if(s){state.skull=s;intro('DZIWNY CHŁÓD','Gdzieś leży czarna czaszka…')}}
@@ -2353,7 +2353,7 @@ function step(dt){const p=state.player,W=canvas.width,H=canvas.height;
   else{if(q.vz===undefined){const d=R()*TAU,sp=480+R()*520;q.vx=Math.cos(d)*sp;q.vy=Math.sin(d)*sp*.7;q.vz=200+R()*240;s.up--}{const nx=e.x+q.vx*dt,ny=e.y+q.vy*dt;if(free(nx,ny,8)){e.x=nx;e.y=ny}else{q.vx*=-.4;q.vy*=-.4}}q.vz-=760*dt;e.z+=q.vz*dt;if(e.z<=0){e.z=0;e.air=null;hurt(e,s.v*3);puff(e.x,e.y+e.r,'grey',3,18,.55,14);spark(e.x,e.y,'#c4121f',5,200,4,.4)}}}
  if(window.MEAT)MEAT.kind=null;
  cur=null;state.az=az().filter(s=>s.life>0);
- for(const q of px()){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.93;q.vy=q.vy*.93+q.g*dt}state.apx=px().filter(q=>q.life>0)}
+ for(const q of px()){q.life-=dt;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.93;q.vy=q.vy*.93+q.g*dt}state.apx=DPDW_COMPACT(px(),q=>q.life>0)}
 const ud=update;update=function(dt){if(!state.running||state.paused||state.stop>0)return ud(dt);if(state.time===0){state.az=[];state.apx=[];state.weapons.forEach(w=>w.orb=null)}ud(dt);if(!state.running||state.paused||state.dying)return;cur='arsenał';step(dt);cur=null};
 // ---- rysunki ----
 const SPR={
