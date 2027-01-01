@@ -39,6 +39,90 @@ window.DPDW_GLOW = (function () {
   };
 })();
 
+/* ---- filtered-image cache (replaces per-frame ctx.filter) ------------
+ * ctx.filter is costly when applied to a drawImage every frame. DPDW_TINT.get
+ * returns a canvas holding the image with the CSS filter applied once.
+ * Only static, loaded images are cached; anything else is returned as-is.
+ */
+window.DPDW_TINT = (function () {
+  var cache = new WeakMap();
+  return {
+    get: function (im, filter) {
+      var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+      if (!w || !h || (im.complete === false)) return im;
+      var byFilter = cache.get(im);
+      if (!byFilter) { byFilter = Object.create(null); cache.set(im, byFilter); }
+      var hit = byFilter[filter];
+      if (hit) return hit;
+      var c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      var g = c.getContext('2d');
+      g.filter = filter;
+      g.drawImage(im, 0, 0, w, h);
+      g.filter = 'none';
+      return (byFilter[filter] = c);
+    }
+  };
+})();
+
+/* ---- view rectangle for draw culling -----------------------------------
+ * script.js updates x/y/hw/hh once per frame from the player/camera.
+ * ok(x,y,pad) is true when a point (with a pad for its sprite size) is
+ * on-screen. While `on` is false (before the game runs), everything passes.
+ */
+window.DPDW_VIEW = {
+  on: false, x: 0, y: 0, hw: 0, hh: 0,
+  ok: function (x, y, pad) {
+    if (!this.on) return true;
+    return Math.abs(x - this.x) < this.hw + pad && Math.abs(y - this.y) < this.hh + pad;
+  }
+};
+
+/* ---- canvas creation counter (HUD: canv/s) ---------------------------- */
+(function () {
+  if (typeof document === 'undefined' || !document.createElement) return;
+  var orig = document.createElement.bind(document);
+  var n = 0;
+  document.createElement = function (tag) {
+    if (String(tag).toLowerCase() === 'canvas') n++;
+    return orig.apply(null, arguments);
+  };
+  window.DPDW_CANVAS_COUNT = function () { var v = n; n = 0; return v; };
+})();
+
+/* ---- cached shadow glow for a static image (replaces per-frame shadowBlur)
+ * Renders image + shadow once into a sprite, then drawImage()s it. The blur
+ * is converted from backing pixels to sprite pixels using the current
+ * transform scale, so the glow keeps the size it had with shadowBlur.
+ */
+window.DPDW_GLOWPIC = (function () {
+  var cache = Object.create(null);
+  return {
+    draw: function (ctx, im, key, x, y, h, color, blur) {
+      if (!im || !im.width) return false;
+      var w = im.width * h / im.height;
+      var t = ctx.getTransform ? ctx.getTransform() : { a: 1 };
+      var k = Math.abs(t.a) || 1;
+      var blurS = blur / k;
+      var ck = key + '|' + h + '|' + color + '|' + Math.round(blurS * 10) + '|' + Math.round(k * 100);
+      var e = cache[ck];
+      if (!e) {
+        var pad = Math.ceil(blurS * 3) + 2;
+        var c = document.createElement('canvas');
+        c.width = Math.ceil(w + pad * 2);
+        c.height = Math.ceil(h + pad * 2);
+        var g = c.getContext('2d');
+        g.shadowColor = color;
+        g.shadowBlur = blurS;
+        g.drawImage(im, pad, pad, w, h);
+        e = cache[ck] = { c: c, pad: pad };
+      }
+      ctx.drawImage(e.c, x - w / 2 - e.pad, y - h / 2 - e.pad);
+      return true;
+    }
+  };
+})();
+
 (function () {
   'use strict';
   if (typeof CanvasRenderingContext2D === 'undefined') return;
@@ -47,7 +131,7 @@ window.DPDW_GLOW = (function () {
   var stats = {
     drawImage: 0, save: 0, restore: 0, fillRect: 0, arc: 0,
     gradients: 0, composite: 0,
-    fps: 0, frameMs: 0, drawMs: 0, budget: 0,
+    fps: 0, frameMs: 0, drawMs: 0, budget: 0, canvPerSec: 0,
     particles: 0, enemies: 0, culledEnemies: 0
   };
   window.DPDW_PERF = stats;
@@ -103,9 +187,10 @@ window.DPDW_GLOW = (function () {
       'drawImage ' + stats.drawImage + '  save ' + stats.save +
       '  gco ' + stats.composite + '  grad ' + stats.gradients + '\n' +
       'parts ' + stats.particles + '  foes ' + stats.enemies +
-      '  culled ' + stats.culledEnemies + '  budget ' + stats.budget;
+      '  culled ' + stats.culledEnemies + '  canv/400ms ' + stats.canvPerSec;
     stats.drawImage = stats.save = stats.restore = stats.fillRect = stats.arc = 0;
     stats.gradients = stats.composite = 0;
+    stats.canvPerSec = window.DPDW_CANVAS_COUNT ? window.DPDW_CANVAS_COUNT() : 0;
   }
   requestAnimationFrame(hudFrame);
 })();
