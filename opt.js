@@ -123,6 +123,41 @@ window.DPDW_GLOWPIC = (function () {
   };
 })();
 
+/* ---- in-place compaction (replaces per-frame filter() on particle arrays) --
+ * Keeps elements for which pred(v) is true, in their original order, by
+ * rewriting the same array. pred is called once per element, in order, like
+ * Array#filter. Avoids allocating a new array every frame (less GC on Android).
+ */
+window.DPDW_COMPACT = function (arr, pred) {
+  var w = 0;
+  for (var r = 0; r < arr.length; r++) {
+    var v = arr[r];
+    if (pred(v)) arr[w++] = v;
+  }
+  arr.length = w;
+  return arr;
+};
+
+/* ---- on-demand audio data (audio/clips-*.js) -------------------------
+ * Loads a clip-data script the first time it is needed and resolves with
+ * window['DPDW_AUDIO_'+name]. Repeated calls share one request.
+ */
+window.DPDW_LAZY_AUDIO = function (name, file) {
+  var g = 'DPDW_AUDIO_' + name;
+  if (window[g]) return Promise.resolve(window[g]);
+  var cache = (window.__dpdwLazy = window.__dpdwLazy || {});
+  if (!cache[name]) {
+    cache[name] = new Promise(function (ok, no) {
+      var s = document.createElement('script');
+      s.src = file;
+      s.onload = function () { window[g] ? ok(window[g]) : no(new Error('empty ' + name)); };
+      s.onerror = function () { cache[name] = null; no(new Error(file)); };
+      document.head.appendChild(s);
+    });
+  }
+  return cache[name];
+};
+
 (function () {
   'use strict';
   if (typeof CanvasRenderingContext2D === 'undefined') return;
