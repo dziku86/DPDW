@@ -10,6 +10,35 @@
  * Note: a gradient-object cache was tried and removed. Canvas addColorStop()
  * appends stops, so reusing a gradient object accumulates duplicate stops.
  */
+/* ---- cached radial glows ---------------------------------------------
+ * Fixed-geometry radial gradients are rendered once into a small offscreen
+ * sprite and then drawImage()'d, instead of creating a gradient and filling
+ * a rect every frame. Callers must include any varying colour/alpha in `key`
+ * (quantised by the caller), so each key maps to one sprite.
+ * stopsFn is only called when the sprite is first built.
+ */
+window.DPDW_GLOW = (function () {
+  var cache = Object.create(null);
+  function build(key, r0, r1, stopsFn) {
+    var size = Math.ceil(r1 * 2) + 2, h = size / 2;
+    var c = document.createElement('canvas');
+    c.width = c.height = size;
+    var g = c.getContext('2d');
+    var gr = g.createRadialGradient(h, h, r0, h, h, r1);
+    var stops = stopsFn();
+    for (var i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
+    g.fillStyle = gr;
+    g.fillRect(0, 0, size, size);
+    return (cache[key] = { c: c, h: h });
+  }
+  return {
+    draw: function (ctx, key, x, y, r0, r1, stopsFn) {
+      var e = cache[key] || build(key, r0, r1, stopsFn);
+      ctx.drawImage(e.c, x - e.h, y - e.h);
+    }
+  };
+})();
+
 (function () {
   'use strict';
   if (typeof CanvasRenderingContext2D === 'undefined') return;
