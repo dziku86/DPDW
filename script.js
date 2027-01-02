@@ -212,7 +212,8 @@ if(!x)pool.push([w.name,DESC[w.id],'Nowa broń',()=>state.weapons.push({...w,lv:
 pool.push(['Apteczka','Łyk z manierki i bandaż: odzyskujesz 40 HP.','Leczenie',()=>{const p=state.player;p.hp=Math.min(p.maxHp,p.hp+40)}]);
 const g=add(show('Awans! Wybierz nagrodę'),'div','',null,'grid');pool.sort(()=>Math.random()-.5).slice(0,3).forEach(([n,d,t,f])=>card(g,n,d,t,()=>{f();state.paused=false;$('ov').classList.add('hide');beep(880)}))}
 
-const wake=()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(_){}};addEventListener('pointerdown',wake);addEventListener('keydown',wake);
+// AudioContext tworzymy dopiero po prawdziwym geście użytkownika (Chrome: autoplay); pointerdown dotykowy go jeszcze nie daje
+const wake=()=>{try{if(!ac){if(navigator.userActivation&&!navigator.userActivation.hasBeenActive)return;ac=new(window.AudioContext||window.webkitAudioContext)()}ac.resume()}catch(_){}};addEventListener('pointerdown',wake);addEventListener('keydown',wake);addEventListener('mousedown',wake);addEventListener('touchend',wake);
 const ART={"jason": "images/img_002.jpg", "viper": "images/img_003.jpg", "iron": "images/img_004.jpg", "spark": "images/img_005.jpg", "dama": "images/img_006.jpg"};
 // ===== KRWAWY ZACHÓD =====
 const W20=[ // id,nazwa,typ,dmg,cd,ile,przebicie,kolor,ton,opis
