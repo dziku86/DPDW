@@ -167,6 +167,79 @@ window.DPDW_SETTEXT = function (el, v) {
   if (el.__dpdwTxt !== v) { el.__dpdwTxt = v; el.textContent = v; }
 };
 
+/* ---- sprite atlas ------------------------------------------------------
+ * Sprites registered with DPDW_ATLAS.add() are packed into a few large
+ * canvases once they have all loaded. drawImage() calls that use one of those
+ * images are redirected to the atlas with the same destination, so call sites
+ * do not change. Anything else (dynamic canvases, unregistered images, sub-rects
+ * that leave the image) is drawn exactly as before.
+ * Pages are 2048x2050: the area is kept above 4194304 px so the script's
+ * willReadFrequently patch does not turn the atlas into a CPU canvas.
+ */
+window.DPDW_ATLAS = (function () {
+  var PAGE_W = 2048, PAGE_H = 2050, PAD = 2;
+  var pending = [], where = new WeakMap(), pages = [], built = false;
+  var api = { enabled: true, count: 0, pages: 0 };
+
+  function tryBuild() {
+    if (built) return;
+    for (var i = 0; i < pending.length; i++) if (!pending[i].complete) return;
+    built = true;
+    build();
+  }
+
+  function newPage() {
+    var c = document.createElement('canvas');
+    c.width = PAGE_W; c.height = PAGE_H;
+    var pg = { c: c, g: c.getContext('2d'), x: 0, y: 0, shelf: 0 };
+    pages.push(pg);
+    return pg;
+  }
+
+  function build() {
+    var list = pending.filter(function (im) { return im.naturalWidth > 0 && im.naturalHeight > 0; });
+    list.sort(function (a, b) { return b.naturalHeight - a.naturalHeight; });
+    var pg = newPage();
+    for (var i = 0; i < list.length; i++) {
+      var im = list[i], w = im.naturalWidth + PAD * 2, h = im.naturalHeight + PAD * 2;
+      if (w > PAGE_W || h > PAGE_H) continue;
+      if (pg.x + w > PAGE_W) { pg.x = 0; pg.y += pg.shelf; pg.shelf = 0; }
+      if (pg.y + h > PAGE_H) { pg = newPage(); }
+      if (pg.shelf === 0) pg.shelf = h;
+      var x = pg.x + PAD, y = pg.y + PAD;
+      pg.g.drawImage(im, x, y, im.naturalWidth, im.naturalHeight);
+      where.set(im, { c: pg.c, x: x, y: y, w: im.naturalWidth, h: im.naturalHeight });
+      pg.x += w;
+      api.count++;
+    }
+    api.pages = pages.length;
+  }
+
+  api.add = function (im) {
+    pending.push(im);
+    im.addEventListener('load', tryBuild);
+    im.addEventListener('error', tryBuild);
+    tryBuild();
+  };
+
+  var P = CanvasRenderingContext2D.prototype;
+  var orig = P.drawImage;
+  P.drawImage = function (img) {
+    var r = api.enabled && built && img && where.get(img);
+    if (!r) return orig.apply(this, arguments);
+    var a = Array.prototype.slice.call(arguments, 1);
+    if (a.length === 2) return orig.call(this, r.c, r.x, r.y, r.w, r.h, a[0], a[1], r.w, r.h);
+    if (a.length === 4) return orig.call(this, r.c, r.x, r.y, r.w, r.h, a[0], a[1], a[2], a[3]);
+    if (a.length === 8) {
+      var sx = a[0], sy = a[1], sw = a[2], sh = a[3];
+      if (sx >= 0 && sy >= 0 && sw > 0 && sh > 0 && sx + sw <= r.w && sy + sh <= r.h)
+        return orig.call(this, r.c, r.x + sx, r.y + sy, sw, sh, a[4], a[5], a[6], a[7]);
+    }
+    return orig.apply(this, arguments);
+  };
+  return api;
+})();
+
 (function () {
   'use strict';
   if (typeof CanvasRenderingContext2D === 'undefined') return;
