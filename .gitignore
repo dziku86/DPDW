@@ -1,0 +1,22 @@
+# zależności i artefakty budowania (workflow buduje APK w katalogu roboczym)
+node_modules/
+package.json
+package-lock.json
+www/
+android/
+capacitor.config.json
+.gradle/
+build/
+*.apk
+*.aab
+*.log
+
+# lokalne pliki edytorów / systemu
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# tymczasowe
+images/##TEMP.tmp
