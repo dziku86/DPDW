@@ -158,6 +158,15 @@ window.DPDW_LAZY_AUDIO = function (name, file) {
   return cache[name];
 };
 
+/* ---- text updates that skip unchanged values ---------------------------
+ * Setting textContent every frame forces a DOM text replacement even when the
+ * string is identical. DPDW_SETTEXT writes only when the value changed.
+ */
+window.DPDW_SETTEXT = function (el, v) {
+  if (!el) return;
+  if (el.__dpdwTxt !== v) { el.__dpdwTxt = v; el.textContent = v; }
+};
+
 (function () {
   'use strict';
   if (typeof CanvasRenderingContext2D === 'undefined') return;
