@@ -61,3 +61,15 @@ h1.dead{font-size:clamp(34px,10vw,110px);white-space:nowrap;color:#e3121f;text-s
 #boot{position:fixed;inset:0;z-index:100;background:#0b0605;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font-family:Oswald,Georgia,serif}#boot b{font-size:clamp(26px,7vw,54px);line-height:1.05;color:#e3121f;letter-spacing:5px;text-shadow:3px 3px #000}#boot span{color:#d9b27a;letter-spacing:3px;font-size:14px}.pasek{width:min(70vw,420px);height:18px;border:3px solid #b98a57;background:#1a0e0a;box-shadow:0 0 0 3px #000;overflow:hidden}.pasek i{display:block;height:100%;width:100%;background:linear-gradient(#e3222c,#7a060c);transform-origin:left;transform:scaleX(.04);animation:wczyt 6s cubic-bezier(.2,.7,.3,1) forwards}@keyframes wczyt{to{transform:scaleX(.7)}}
 #warn{position:fixed;inset:0;z-index:101;background:radial-gradient(circle,#2a0508 0%,#080303 75%);display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:2.6vh;text-align:center;padding:16px;box-sizing:border-box;overflow:auto;font-family:Oswald,Georgia,serif;color:#f1e3c8}#warn h1{margin:0;font-size:min(10.6vw,18vh);line-height:1.05;color:#ff1f1f;letter-spacing:3px;text-shadow:0 4px 0 #4a0003,0 0 24px #ff000066}#warn p{margin:0;max-width:460px;font-size:clamp(11px,2.3vh,14px);line-height:1.6;color:#fff;font-family:system-ui,sans-serif}#warn p b{font-weight:600}#warn em{font-style:normal;font-weight:900;border:3px solid #ff2a2a;border-radius:50%;width:2.6em;height:2.6em;display:grid;place-items:center;font-size:clamp(16px,5vh,26px);flex:none}#warn button{font:700 18px Oswald,Georgia,serif;letter-spacing:1px;color:#fff;background:#8a0a10;border:2px solid #ff5a4a;border-radius:8px;padding:12px 26px;cursor:pointer;flex:none}
 #warn~#boot{visibility:hidden}html{background:#000}#warn{visibility:hidden}#warn.gotowe{visibility:visible}
+/* ===== DOSTĘPNOŚĆ / OGRANICZONY RUCH ==================================
+ * Gdy system prosi o ograniczony ruch (prefers-reduced-motion), wyłączamy
+ * animacje dekoracyjne i przejścia. Wstrząsy i błyski gry są dodatkowo
+ * domyślnie wyłączone w script.js; gracz może je włączyć w Ustawieniach.
+ */
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+  .shake{animation:none!important}
+}
+html.rm .pasek i{animation:none!important;transform:scaleX(.7)}
+/* komunikat błędu (script.js: padError) */
+#errbar{box-shadow:0 2px 0 #000}

@@ -278,7 +278,7 @@ window.DPDW_ATLAS = (function () {
       get: function () { return gco.get.call(this); },
       set: function (v) {
         if (gco.get.call(this) !== v) stats.composite++;
-        return gco.set.call(this, v);
+        gco.set.call(this, v);
       }
     });
   }
